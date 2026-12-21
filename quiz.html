@@ -1,0 +1,34 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fire Investigation NFPA 1033 · Morning Quiz</title>
+<style>
+:root{--b:#234E8B;--r:#8C1738;--g:#F4F6F5;--p:#F0E2E6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:var(--g);color:#16212b;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+header{background:var(--b);color:#fff;padding:14px 16px;border-bottom:4px solid var(--r)}header h1{margin:0;font-size:1.05rem}header p{margin:2px 0 0;font-size:.85rem;opacity:.9}
+.card{background:#fff;border:1px solid #d5dde3;border-radius:12px;padding:16px;margin:14px 0}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text]{width:100%;font-size:1.3rem;letter-spacing:.15em;text-transform:uppercase;padding:12px;border:1px solid #9fb0bd;border-radius:8px;text-align:center}
+button{font-size:1rem;padding:12px 18px;border:0;border-radius:8px;background:var(--b);color:#fff;font-weight:600;cursor:pointer;width:100%;margin-top:12px}button:disabled{opacity:.5}
+.q h3{margin:0 0 10px;font-size:1rem}.q .n{color:var(--r);font-weight:700}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid #cdd7de;border-radius:8px;margin:6px 0;cursor:pointer}
+.opt input{margin-top:4px}.opt.sel{background:var(--p);border-color:var(--r)}
+.err{color:var(--r);font-weight:600;margin-top:10px}.muted{color:#5b6b78;font-size:.9rem}
+.score{font-size:3rem;font-weight:800;color:var(--b);text-align:center}.bar{height:8px;background:#dfe6eb;border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--b);width:0}
+</style></head><body>
+<header><h1>Fire Investigation · NFPA 1033</h1><p id="sub">Morning quiz · الاختبار الصباحي</p></header>
+<div class="wrap">
+<div id="login" class="card"><label for="code">Your personal code · رمزك الشخصي</label><input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="12"><button id="go">Start · ابدأ</button><p class="muted">The code works once. Do not share it. · الرمز يعمل لمرة واحدة، لا تشاركه مع أحد.</p><div id="e1" class="err"></div></div>
+<div id="quiz" hidden></div>
+<div id="done" class="card" hidden></div>
+</div>
+<script>
+const SB="https://piqxealetyrfyddaukaf.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpcXhlYWxldHlyZnlkZGF1a2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODI0NDksImV4cCI6MjExMzM1ODQ0OX0.5mJzOCgpFDIuTcvCnHV-WeukJxnO-xmwlMVI4i2JhYc";
+const $=id=>document.getElementById(id);let CODE="",DATA=null,ANS=[];
+async function rpc(fn,body){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const t=await r.text();let j;try{j=JSON.parse(t)}catch{}if(!r.ok)throw Error((j&&j.message)||"Connection error");return j}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const q=new URLSearchParams(location.search).get("c");if(q)$("code").value=q;
+$("go").onclick=async()=>{$("e1").textContent="";CODE=$("code").value.trim().toUpperCase();if(!CODE)return;$("go").disabled=true;try{DATA=await rpc("quiz_start",{p_code:CODE});ANS=new Array(DATA.questions.length).fill(null);render()}catch(e){$("e1").textContent=e.message}finally{$("go").disabled=false}};
+function render(){$("login").hidden=true;const L="ABCD";$("sub").textContent=DATA.title;$("quiz").hidden=false;$("quiz").innerHTML='<div class="card"><b>'+esc(DATA.name)+'</b><div class="muted">Select ONE answer per question. · اختر إجابة واحدة لكل سؤال.</div><div class="bar"><i id="pb"></i></div><div class="muted" id="pt"></div></div>'+DATA.questions.map((x,i)=>'<div class="card q"><h3><span class="n">'+(i+1)+'.</span> '+esc(x.q)+'</h3>'+x.choices.map((c,j)=>'<label class="opt" id="o'+i+'_'+j+'"><input type="radio" name="q'+i+'" value="'+j+'"> <span><b>'+L[j]+'.</b> '+esc(c)+'</span></label>').join("")+'</div>').join("")+'<button id="sub1">Submit · إرسال</button><div id="e2" class="err"></div>';
+document.querySelectorAll('#quiz input[type=radio]').forEach(r=>r.onchange=()=>{const i=+r.name.slice(1);ANS[i]=+r.value;for(let j=0;j<4;j++){const o=$("o"+i+"_"+j);if(o)o.classList.toggle("sel",j===ANS[i])}prog()});prog();
+$("sub1").onclick=async()=>{const miss=ANS.findIndex(a=>a===null);if(miss>=0){$("e2").textContent="Answer question "+(miss+1)+" first. · أجب عن السؤال "+(miss+1)+" أولاً.";return}if(!confirm("Submit your final answers? You cannot change them afterwards.\nهل تريد إرسال الإجابات النهائية؟ لا يمكن التعديل بعد ذلك."))return;$("sub1").disabled=true;try{const r=await rpc("quiz_submit",{p_code:CODE,p_answers:ANS});$("quiz").hidden=true;$("done").hidden=false;$("done").innerHTML='<h3 style="margin:0">Submitted · تم الإرسال</h3><div class="score">'+r.score+' / '+r.total+'</div><p class="muted" style="text-align:center">Your instructor will review the answers with you. · سيراجع المدرب الإجابات معكم.</p>'}catch(e){$("e2").textContent=e.message;$("sub1").disabled=false}}}
+function prog(){const n=ANS.filter(a=>a!==null).length;$("pb").style.width=(n/ANS.length*100)+"%";$("pt").textContent=n+" / "+ANS.length}
+</script></body></html>
