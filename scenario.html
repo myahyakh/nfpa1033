@@ -13,7 +13,7 @@ button.go{background:#087c7d;color:#fff;font-weight:700;cursor:pointer;border-co
 .ltr{direction:ltr;text-align:left}#code,#gcode{text-transform:uppercase;letter-spacing:.15em;font-family:ui-monospace,monospace}
 #err{color:#b23843;font-size:14px;min-height:20px;font-weight:600}.hint{font-size:13px;color:#5b6b78}
 form[hidden]{display:none}
-</style></head><body><div class="card">
+.types{display:none}#fG{display:none!important}</style></head><body><div class="card">
 <button type="button" class="lang" id="lang">English</button>
 <h1 data-k="title"></h1><p data-k="pick"></p>
 <div class="types"><button type="button" class="type" id="tI"><span data-k="ind"></span><small data-k="indS"></small></button><button type="button" class="type" id="tG"><span data-k="grp"></span><small data-k="grpS"></small></button></div>
@@ -43,6 +43,6 @@ $("fG").onsubmit=async e=>{e.preventDefault();const b=$("goG"),code=$("gcode").v
 try{const rel=await getRel(code);if(!rel||!rel.box){setErr("gnf");b.disabled=false;return}
 try{if(localStorage.getItem("NFPA1033_SCENARIO_DONE_"+rel.id)){setErr("done");b.disabled=false;return}}catch{}
 setErr("open");try{launch(await decrypt(rel.box,$("gpw").value),code)}catch{setErr("pw");b.disabled=false}}catch{setErr("net");b.disabled=false}};
-paint();const h=(location.hash||"").replace("#","")||new URLSearchParams(location.search).get("t");if(h==="i"||h==="g")choose(h);
+paint();const h=(location.hash||"").replace("#","")||new URLSearchParams(location.search).get("t");choose("i");
 })();
 </script></body></html>
