@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="Yahya Khalaf"><title>Fire Investigation NFPA 1033 | Scenario</title><style>
+*{box-sizing:border-box}body{font:16px system-ui,Segoe UI,Tahoma,sans-serif;background:#eaf0f3;color:#18364a;margin:0;min-height:100vh;display:grid;place-items:center;padding:14px 0}
+.card{background:#fff;border:1px solid #cdd8dd;border-radius:15px;padding:22px;width:min(460px,94vw);box-shadow:0 8px 30px #17314a15;position:relative}
+h1{font-size:21px;margin:0 0 4px;padding-inline-end:84px}p{line-height:1.5;margin:6px 0}
+.lang{position:absolute;top:14px;inset-inline-end:14px;width:auto;margin:0;padding:6px 12px;font-size:14px;background:#fff;color:#087c7d;border:1px solid #087c7d}
+label{display:block;font-weight:700;margin-top:10px}
+input,button{font:inherit;width:100%;padding:12px;margin:7px 0;border:1px solid #b9c9d1;border-radius:8px}
+button.go{background:#087c7d;color:#fff;font-weight:700;cursor:pointer;border-color:#087c7d}button:disabled{opacity:.6}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.type{border:2px solid #b9c9d1;border-radius:12px;padding:14px 8px;text-align:center;font-weight:700;cursor:pointer;background:#fff;color:#18364a;margin:0;line-height:1.35}
+.type small{display:block;font-weight:400;color:#5b6b78;margin-top:4px;font-size:12.5px}
+.type.on{border-color:#087c7d;background:#e7f4f3}
+.ltr{direction:ltr;text-align:left}#code,#gcode{text-transform:uppercase;letter-spacing:.15em;font-family:ui-monospace,monospace}
+#err{color:#b23843;font-size:14px;min-height:20px;font-weight:600}.hint{font-size:13px;color:#5b6b78}
+form[hidden]{display:none}
+</style></head><body><div class="card">
+<button type="button" class="lang" id="lang">English</button>
+<h1 data-k="title"></h1><p data-k="pick"></p>
+<div class="types"><button type="button" class="type" id="tI"><span data-k="ind"></span><small data-k="indS"></small></button><button type="button" class="type" id="tG"><span data-k="grp"></span><small data-k="grpS"></small></button></div>
+<form id="fI" hidden><label><span data-k="num"></span><input id="num" class="ltr" required inputmode="numeric" autocomplete="off"></label><label><span data-k="code"></span><input id="code" class="ltr" required autocomplete="off" autocapitalize="characters" maxlength="12"></label><button class="go" id="goI" data-k="start"></button></form>
+<form id="fG" hidden><label><span data-k="gcode"></span><input id="gcode" class="ltr" required autocomplete="off" maxlength="12" placeholder="K7M2QX9P"></label><label><span data-k="gpw"></span><input id="gpw" class="ltr" type="password" required autocomplete="current-password"></label><button class="go" id="goG" data-k="unlock"></button></form>
+<p id="err" role="alert"></p><p class="hint" data-k="foot"></p>
+</div><script>
+(()=>{
+const SB_URL="https://piqxealetyrfyddaukaf.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpcXhlYWxldHlyZnlkZGF1a2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODI0NDksImV4cCI6MjExMzM1ODQ0OX0.5mJzOCgpFDIuTcvCnHV-WeukJxnO-xmwlMVI4i2JhYc",LK="NFPA1033_TRAINEE_LANG";
+const D={title:["التحقيق في الحرائق NFPA 1033","Fire Investigation NFPA 1033"],pick:["اختر نوع السيناريو:","Choose your scenario type:"],ind:["سيناريو فردي","Individual scenario"],indS:["رقمك الوظيفي + الرمز","Staff number + code"],grp:["سيناريو جماعي","Group scenario"],grpS:["رمز المجموعة + كلمة المرور","Group code + password"],num:["الرقم الوظيفي","Staff number"],code:["رمز السيناريو (من المدرب)","Scenario code (from the instructor)"],gcode:["رمز المجموعة","Group code"],gpw:["كلمة مرور المجموعة","Group password"],start:["ابدأ","Start"],unlock:["فتح التمرين","Unlock exercise"],foot:["يتم تسليم عملك أونلاين عند الانتهاء. استخدم Chrome أو Safari أو Edge.","Your work is submitted online when you finish. Use Chrome, Safari or Edge."]};
+const M={conn:["جاري الاتصال…","Connecting…"],nf:["غير موجود. تحقق من رقمك الوظيفي والرمز، أو أن السيناريو لم يُفتح بعد.","Not found. Check your staff number and the code, or the scenario is not open yet."],gnf:["الرمز غير موجود أو أن التمرين مغلق.","Code not found or this exercise is closed."],open:["جاري الفتح…","Opening…"],fail:["تعذر الفتح.","Could not open."],net:["تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى.","Cannot reach the server. Check your connection and try again."],pw:["كلمة المرور غير صحيحة.","Incorrect password."],done:["تم تسليم هذا التمرين من هذا الجهاز. اطلب رمزاً جديداً من المدرب.","Exercise already submitted from this device. Ask your instructor for a new code."]};
+let lang="ar";try{if(localStorage.getItem(LK)==="en")lang="en"}catch{}
+const $=id=>document.getElementById(id),t=a=>a[lang==="ar"?0:1];let type="",lastErr=null;
+function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-k]").forEach(e=>e.textContent=t(D[e.dataset.k]));$("lang").textContent=lang==="ar"?"English":"العربية";document.title=(lang==="ar"?"التحقيق في الحرائق NFPA 1033 | السيناريو":"Fire Investigation NFPA 1033 | Scenario");if(lastErr)$("err").textContent=t(M[lastErr])}
+function setErr(k){lastErr=k;$("err").textContent=k?t(M[k]):""}
+$("lang").onclick=()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem(LK,lang)}catch{}paint()};
+function choose(k){type=k;$("tI").classList.toggle("on",k==="i");$("tG").classList.toggle("on",k==="g");$("fI").hidden=k!=="i";$("fG").hidden=k!=="g";setErr("");setTimeout(()=>($(k==="i"?"num":"gcode")).focus(),50)}
+$("tI").onclick=()=>choose("i");$("tG").onclick=()=>choose("g");
+const u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function lookup(pw){const al="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",h=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("NFPA1033-IND:"+pw)));return Array.from(h.slice(0,12),x=>al[x%32]).join("")}
+async function getRel(code){const r=await fetch(SB_URL+"/rest/v1/rpc/get_release",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_code:code})});if(!r.ok)throw Error("net");return r.json()}
+async function decrypt(BOX,pw){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:u(BOX.salt),iterations:200000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u(BOX.iv)},k,u(BOX.data)))}
+function launch(html,code){try{localStorage.setItem(LK,lang)}catch{}window.__nfpaLang=lang;window.__NFPA_CODE=code;window.__NFPA_SB={url:SB_URL,key:SB_KEY};document.open();document.write(html);document.close()}
+$("fI").onsubmit=async e=>{e.preventDefault();const b=$("goI"),num=$("num").value.replace(/\s/g,"").toUpperCase(),code=$("code").value.trim().toUpperCase(),pw=code+":"+num;b.disabled=true;setErr("conn");
+try{const rc=await lookup(pw),rel=await getRel(rc);if(!rel||!rel.box){setErr("nf");b.disabled=false;return}setErr("open");try{launch(await decrypt(rel.box,pw),rc)}catch{setErr("fail");b.disabled=false}}catch{setErr("net");b.disabled=false}};
+$("fG").onsubmit=async e=>{e.preventDefault();const b=$("goG"),code=$("gcode").value.trim().toUpperCase();b.disabled=true;setErr("conn");
+try{const rel=await getRel(code);if(!rel||!rel.box){setErr("gnf");b.disabled=false;return}
+try{if(localStorage.getItem("NFPA1033_SCENARIO_DONE_"+rel.id)){setErr("done");b.disabled=false;return}}catch{}
+setErr("open");try{launch(await decrypt(rel.box,$("gpw").value),code)}catch{setErr("pw");b.disabled=false}}catch{setErr("net");b.disabled=false}};
+paint();const h=(location.hash||"").replace("#","")||new URLSearchParams(location.search).get("t");if(h==="i"||h==="g")choose(h);
+})();
+</script></body></html>
