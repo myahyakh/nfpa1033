@@ -2183,4 +2183,41 @@ cloudStart();
  for(const name of ["alert","confirm","prompt"]){let base=window["__nfpaOriginal_"+name]||window[name];window["__nfpaOriginal_"+name]=base;window[name]=function(msg,...rest){return base.call(window,tr(msg),...rest)}}
 })();
 
-</script></body></html>
+</script><script>
+/* Pre-exam review results, shown under the daily quizzes (instructor only; protected by database rules) */
+(function(){
+ let data=null,openNo=null,busy=false;
+ const T=(a,e)=>document.documentElement.lang==="ar"?a:e;
+ const L="ABCD";
+ function bi(en,ar){return '<div dir="ltr" style="text-align:left">'+esc(en)+'</div><div dir="rtl" style="text-align:right;color:#234E8B">'+esc(ar||"")+'</div>'}
+ function when(t){return t?new Date(t).toLocaleString("en-GB",{timeZone:"Asia/Qatar",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):""}
+ function rows(){const at=new Map(data.att.map(a=>[a.roster_no,a]));return data.roster.map(r=>({...r,a:at.get(r.roster_no)})).sort((x,y)=>(x.grp-y.grp)||String(x.name).localeCompare(String(y.name)))}
+ function state(a){return !a?T("لم يبدأ","Not started"):a.submitted_at?T("سلّم","Submitted"):T("قيد الحل","In progress")}
+ function missed(){const done=data.att.filter(a=>a.submitted_at);return data.bank.map(b=>{const seen=done.filter(a=>a.answers&&a.answers[b.id]!==undefined);return {b,n:seen.filter(a=>+a.answers[b.id]!==b.ans).length,of:seen.length}}).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,10)}
+ function detail(a){const map=new Map(data.bank.map(b=>[b.id,b]));return a.ids.map((id,i)=>{const b=map.get(id),pick=b&&a.answers?+a.answers[id]:null;if(!b||pick===b.ans)return"";return '<div style="margin:6px 0;padding:8px;border-radius:8px;background:#F0E2E6"><strong>'+(i+1)+'.</strong>'+bi(b.q.q,b.q.q_ar)+'<div style="margin-top:6px;color:#8C1738"><b>✗</b>'+bi(b.q.choices[pick],b.q.choices_ar[pick])+'</div><div style="margin-top:4px"><b>✓ '+L[b.ans]+'</b>'+bi(b.q.choices[b.ans],b.q.choices_ar[b.ans])+'</div></div>'}).join("")||'<p>'+T("كل الإجابات صحيحة.","All answers correct.")+'</p>'}
+ function draw(){const el=document.getElementById("revPanel");if(!el)return;
+  const h='<h3>'+T("مراجعة ما قبل الاختبار (50 سؤالاً)","Pre-exam review (50 questions)")+'</h3>';
+  if(!cloud){el.innerHTML=h+'<p class="muted">'+T("سجّل الدخول إلى السحابة لعرض النتائج.","Sign in to the cloud to see the results.")+'</p>';return}
+  if(!data){el.innerHTML=h+'<p class="muted" id="revMsg">'+T("جارٍ التحميل…","Loading…")+'</p>';return}
+  const R=rows(),done=R.filter(r=>r.a&&r.a.submitted_at),prog=R.filter(r=>r.a&&!r.a.submitted_at).length,avg=done.length?(done.reduce((n,r)=>n+r.a.score,0)/done.length).toFixed(1):"—",s=data.set;
+  const th=t=>'<th style="background:#234E8B;color:#fff;padding:6px 8px;text-align:start">'+t+'</th>',td=t=>'<td style="padding:6px 8px;border-bottom:1px solid #d5dde3">'+t+'</td>';
+  el.innerHTML=h+'<p>'+T("الحالة","Status")+': <strong style="color:'+(s.active?"#1d6b45":"#8C1738")+'">'+(s.active?T("مفتوحة","Open"):T("مغلقة","Closed"))+'</strong> · '+T("الرمز","Code")+': <strong>'+esc(s.code)+'</strong></p>'+
+  '<div class="row"><button type="button" id="revToggle" class="primary">'+(s.active?T("إغلاق المراجعة","Close review"):T("فتح المراجعة","Open review"))+'</button><button type="button" id="revRef">'+T("تحديث","Refresh")+'</button><button type="button" id="revCsv">'+T("تنزيل النتائج CSV","Download CSV")+'</button></div>'+
+  '<p><strong>'+T("سلّم","Submitted")+': '+done.length+' / '+R.length+'</strong> · '+T("قيد الحل","In progress")+': '+prog+' · '+T("المتوسط","Average")+': <span dir="ltr">'+avg+' / 50</span></p><p class="muted" id="revMsg"></p>'+
+  '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th(T("الرقم","No."))+th(T("الاسم","Name"))+th(T("المجموعة","Group"))+th(T("الحالة","Status"))+th(T("العلامة","Score"))+th("")+'</tr></thead><tbody>'+
+  R.map(r=>'<tr>'+td(esc(r.roster_no))+td(esc(r.name))+td(r.grp)+td(state(r.a)+(r.a&&r.a.submitted_at?'<div class="muted">'+when(r.a.submitted_at)+'</div>':""))+td(r.a&&r.a.submitted_at?'<strong dir="ltr">'+r.a.score+' / 50</strong>':"—")+td((r.a&&r.a.submitted_at?'<button type="button" data-rv="'+esc(r.roster_no)+'">'+T("الأخطاء","Mistakes")+'</button> ':"")+(r.a?'<button type="button" data-rr="'+esc(r.roster_no)+'">'+T("إعادة المحاولة","Reset")+'</button>':""))+'</tr>'+(openNo===r.roster_no&&r.a&&r.a.submitted_at?'<tr><td colspan="6">'+detail(r.a)+'</td></tr>':"")).join("")+'</tbody></table></div>'+
+  (missed().length?'<h3 style="margin-top:16px">'+T("أكثر الأسئلة خطأً","Most missed questions")+'</h3>'+missed().map(x=>'<div style="margin:6px 0;padding:8px;border-radius:8px;background:#F4F6F5"><strong style="color:#8C1738" dir="ltr">'+x.n+' / '+x.of+'</strong>'+bi(x.b.q.q,x.b.q.q_ar)+'</div>').join(""):"");
+  const act=async fn=>{try{await fn();await load()}catch(e){const m=document.getElementById("revMsg");if(m)m.textContent=e.message}};
+  document.getElementById("revToggle").onclick=()=>{if(confirm(s.active?T("إغلاق المراجعة؟ لن يتمكن أحد من الدخول أو الإرسال.","Close the review? Nobody will be able to start or submit."):T("فتح المراجعة للمتدربين؟","Open the review to trainees?")))act(()=>sb("/rest/v1/review_settings?id=eq.1",{method:"PATCH",prefer:"return=minimal",body:{active:!s.active}}))};
+  document.getElementById("revRef").onclick=()=>act(async()=>{});
+  document.getElementById("revCsv").onclick=()=>download("NFPA1033 Review Results.csv","\ufeffnumber,name,group,status,score,out_of,submitted\r\n"+R.map(r=>[r.roster_no,r.name,r.grp,!r.a?"Not started":r.a.submitted_at?"Submitted":"In progress",r.a&&r.a.submitted_at?r.a.score:"",50,when(r.a&&r.a.submitted_at)].map(csvCell).join(",")).join("\r\n"),"text/csv");
+  el.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{openNo=openNo===b.dataset.rv?null:b.dataset.rv;draw()});
+  el.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>{if(confirm(T("حذف محاولة "+b.dataset.rr+" ليبدأ من جديد؟ ستُمسح إجاباته.","Delete the attempt of "+b.dataset.rr+" so he can start again? His answers will be erased.")))act(()=>sb("/rest/v1/review_attempts?roster_no=eq."+encodeURIComponent(b.dataset.rr),{method:"DELETE",prefer:"return=minimal"}))});
+ }
+ async function load(){if(!cloud||busy)return;busy=true;try{const [set,att,roster,bank]=await Promise.all([sb("/rest/v1/review_settings?select=active,code&id=eq.1"),sb("/rest/v1/review_attempts?select=roster_no,ids,answers,score,submitted_at"),sb("/rest/v1/quiz_roster?select=roster_no,name,grp"),data?data.bank:sb("/rest/v1/review_bank?select=id,q,ans")]);if(!set||!set[0])throw Error(T("لا توجد صلاحية مدرب.","No instructor access."));data={set:set[0],att:att||[],roster:roster||[],bank:bank||[]};draw()}catch(e){const m=document.getElementById("revMsg");if(m)m.textContent=e.message}finally{busy=false}}
+ const base=quizzes;
+ quizzes=function(){base.apply(this,arguments);const d=document.createElement("div");d.className="panel";d.id="revPanel";document.getElementById("content").appendChild(d);draw();load()};
+ setInterval(()=>{if(document.getElementById("revPanel")&&!document.hidden)load()},20000);
+})();
+</script>
+</body></html>
