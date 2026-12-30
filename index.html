@@ -2220,4 +2220,32 @@ cloudStart();
  setInterval(()=>{if(document.getElementById("revPanel")&&!document.hidden)load()},20000);
 })();
 </script>
+<script>
+/* IFSAC certification details (instructor only; protected by database rules) */
+(function(){
+ let data=null,busy=false;
+ const T=(a,e)=>document.documentElement.lang==="ar"?a:e,LINK="https://myahyakh.github.io/nfpa1033/ifsac.html";
+ const dmy=d=>d?d.split("-").reverse().join("/"):"";
+ function rows(){const m=new Map(data.det.map(d=>[d.roster_no,d]));return data.roster.map(r=>({...r,d:m.get(r.roster_no)})).sort((a,b)=>(a.grp-b.grp)||String(a.name).localeCompare(String(b.name)))}
+ function draw(){const el=document.getElementById("ifsPanel");if(!el)return;const h='<h3>'+T("بيانات تصديق شهادات IFSAC","IFSAC certification details")+'</h3>';
+  if(!cloud){el.innerHTML=h+'<p class="muted">'+T("سجّل الدخول إلى السحابة لعرض البيانات.","Sign in to the cloud to see the details.")+'</p>';return}
+  if(!data){el.innerHTML=h+'<p class="muted" id="ifsMsg">'+T("جارٍ التحميل…","Loading…")+'</p>';return}
+  const R=rows(),n=R.filter(r=>r.d).length,s=data.set;
+  const th=t=>'<th style="background:#234E8B;color:#fff;padding:6px 8px;text-align:start">'+t+'</th>',td=t=>'<td style="padding:6px 8px;border-bottom:1px solid #d5dde3">'+t+'</td>';
+  el.innerHTML=h+'<p>'+T("الحالة","Status")+': <strong style="color:'+(s.active?"#1d6b45":"#8C1738")+'">'+(s.active?T("مفتوح","Open"):T("مغلق","Closed"))+'</strong> · '+T("الرمز","Code")+': <strong>'+esc(s.code)+'</strong> · <span dir="ltr">'+LINK+'</span></p>'+
+  '<div class="row"><button type="button" id="ifsToggle" class="primary">'+(s.active?T("إغلاق النموذج","Close form"):T("فتح النموذج","Open form"))+'</button><button type="button" id="ifsRef">'+T("تحديث","Refresh")+'</button><button type="button" id="ifsCsv">'+T("تنزيل CSV","Download CSV")+'</button></div>'+
+  '<p><strong>'+T("عبّأ","Submitted")+': '+n+' / '+R.length+'</strong></p><p class="muted" id="ifsMsg"></p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th(T("الرقم","No."))+th(T("الاسم","Name"))+th(T("المجموعة","Group"))+th(T("الاسم في الجواز","Passport name"))+th(T("تاريخ الميلاد","Date of birth"))+th("")+'</tr></thead><tbody>'+
+  R.map(r=>'<tr>'+td(esc(r.roster_no))+td(esc(r.name))+td(r.grp)+td(r.d?'<strong dir="ltr">'+esc(r.d.name_en)+'</strong>':"—")+td(r.d?'<span dir="ltr">'+dmy(r.d.dob)+'</span>':"—")+td(r.d?'<button type="button" data-ir="'+esc(r.roster_no)+'">'+T("مسح","Reset")+'</button>':"")+'</tr>').join("")+'</tbody></table></div>';
+  const act=async fn=>{try{await fn();await load()}catch(e){const m=document.getElementById("ifsMsg");if(m)m.textContent=e.message}};
+  document.getElementById("ifsToggle").onclick=()=>{if(confirm(s.active?T("إغلاق النموذج؟","Close the form?"):T("فتح النموذج للمتدربين؟","Open the form to trainees?")))act(()=>sb("/rest/v1/ifsac_settings?id=eq.1",{method:"PATCH",prefer:"return=minimal",body:{active:!s.active}}))};
+  document.getElementById("ifsRef").onclick=()=>act(async()=>{});
+  document.getElementById("ifsCsv").onclick=()=>download("IFSAC Certification Details.csv","\ufeffNo,Staff number,Name (Arabic),Name (passport),Date of birth,Group\r\n"+R.map((r,i)=>[i+1,r.roster_no,r.name,r.d?r.d.name_en:"",r.d?dmy(r.d.dob):"",r.grp].map(csvCell).join(",")).join("\r\n"),"text/csv");
+  el.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{if(confirm(T("مسح بيانات "+b.dataset.ir+" ليعبّيها من جديد؟","Delete the details of "+b.dataset.ir+" so they can be entered again?")))act(()=>sb("/rest/v1/ifsac_details?roster_no=eq."+encodeURIComponent(b.dataset.ir),{method:"DELETE",prefer:"return=minimal"}))});
+ }
+ async function load(){if(!cloud||busy)return;busy=true;try{const [set,det,roster]=await Promise.all([sb("/rest/v1/ifsac_settings?select=active,code&id=eq.1"),sb("/rest/v1/ifsac_details?select=roster_no,name_en,dob"),sb("/rest/v1/quiz_roster?select=roster_no,name,grp")]);if(!set||!set[0])throw Error(T("لا توجد صلاحية مدرب.","No instructor access."));data={set:set[0],det:det||[],roster:roster||[]};draw()}catch(e){const m=document.getElementById("ifsMsg");if(m)m.textContent=e.message}finally{busy=false}}
+ const base=quizzes;
+ quizzes=function(){base.apply(this,arguments);const d=document.createElement("div");d.className="panel";d.id="ifsPanel";document.getElementById("content").appendChild(d);draw();load()};
+ setInterval(()=>{if(document.getElementById("ifsPanel")&&!document.hidden)load()},20000);
+})();
+</script>
 </body></html>
